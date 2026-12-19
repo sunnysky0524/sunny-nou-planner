@@ -25,6 +25,19 @@ try {
       const scrollWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
       assert(scrollWidth<=width+1,tab+' at '+width+'px: horizontal overflow '+scrollWidth);
     }
+    await page.locator('#tabs [data-tab="degreeAudit"]').click();
+    await page.locator('#officialText').fill('學期,科目名稱,學分,類別,結果\n116上,測試匯入,3,主修,通過');
+    await page.getByRole('button',{name:'預覽並核對'}).click();
+    await page.locator('#officialConfirm').check();
+    const dialogs=d=>d.accept();page.on('dialog',dialogs);
+    // Canceling a confirmation is separately covered by not modifying data during preview.
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),before);
+    await page.getByRole('button',{name:'確認合併已選課程'}).click();
+    page.off('dialog',dialogs);
+    // Confirm saved data and restore test fixture.
+    const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+    assert(saved.courses.some(c=>c.name==='測試匯入'&&c.status==='earned'&&c.credit===3&&!('grade' in c)));
+    await page.evaluate(({key,before})=>localStorage.setItem(key,before),{key,before});
     await page.reload();
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),before,'Data survives tab navigation and reload');
     assert.deepEqual(errors,[],'Unexpected browser errors');
