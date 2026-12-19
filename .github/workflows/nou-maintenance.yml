@@ -34,7 +34,7 @@ jobs:
       - run: node tests/public-links.mjs
   browser-layout:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
