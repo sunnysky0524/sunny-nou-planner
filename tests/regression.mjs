@@ -37,3 +37,16 @@ assert.equal(saved.run('calendarEvents().length'),2);
 assert.equal(saved.run('parseTime("2027-02-30 19:00-20:00")'),null);
 assert.equal(saved.run('parseTime("2027-03-08 20:00-19:00")'),null);
 console.log('PASS: script syntax, mobile viewport, seeded data, saved data, credits, calendar, conflicts, invalid date/order');
+
+const imp=boot(fixture);
+assert.equal(imp.run('parseOfficialTerm("115學年度下學期")'),'115下');
+assert.equal(imp.run('parseOfficialTerm("2","115")'),'115下');
+const parsed=imp.run('parseOfficialDelimited("學期,科目名稱,學分,類別,結果,成績\\n114下,新課,3,基礎通識,通過,95")');
+assert.equal(parsed[0].category,'basic');assert.equal(parsed[0].credit,3);assert(!('grade' in parsed[0]));
+const planned=imp.run('prepareOfficialRows("學期\\t科目名稱\\t學分\\n115下\\tB\\t2\\n115上\\tA\\t3\\n116上\\t新課\\t3",data.courses)');
+assert.equal(planned[0].id,'test-2');assert.equal(planned[0].category,'core');assert(planned[0].selected);
+assert(planned[1].error);assert(!planned[2].selected);
+const invalid=imp.run('prepareOfficialRows("學期,科目名稱,學分,類別,結果\\n115下,B,3,核心通識,通過\\n115下,Z,2,主修,不及格\\n115下,Z,2,主修,通過",data.courses)');
+assert(invalid.every(x=>x.error));
+assert.deepEqual(JSON.parse(imp.storage.get(key)),fixture,'Preview must not mutate stored courses');
+console.log('PASS: official TSV/CSV headers, terms, category matching, missing categories, duplicate and conflict checks, grade exclusion, preview is read-only');
